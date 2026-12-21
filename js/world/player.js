@@ -6,154 +6,182 @@ import * as THREE from 'three';
  */
 export function createPlayerCharacter() {
   const root = new THREE.Group();
+  const geometryCache = new Map();
+  const getGeometry = (key, create) => {
+    if (!geometryCache.has(key)) geometryCache.set(key, create());
+    return geometryCache.get(key);
+  };
+  const boxGeo = (w, h, d) => getGeometry(`box:${w},${h},${d}`, () => new THREE.BoxGeometry(w, h, d));
+  const sphereGeo = getGeometry('sphere', () => new THREE.SphereGeometry(1, 16, 12));
+  const capsuleGeo = (radius, length) =>
+    getGeometry(`capsule:${radius},${length}`, () => new THREE.CapsuleGeometry(radius, length, 4, 10));
+  const cylinderGeo = (top, bottom, height, segments = 16, open = false) =>
+    getGeometry(
+      `cylinder:${top},${bottom},${height},${segments},${open}`,
+      () => new THREE.CylinderGeometry(top, bottom, height, segments, 1, open)
+    );
+  const torusGeo = (radius, tube) =>
+    getGeometry(`torus:${radius},${tube}`, () => new THREE.TorusGeometry(radius, tube, 6, 20));
+  const addMesh = (parent, geometry, material, position, scale, rotation) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    if (position) mesh.position.set(position[0], position[1], position[2]);
+    if (scale) mesh.scale.set(scale[0], scale[1], scale[2]);
+    if (rotation) mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
+    parent.add(mesh);
+    return mesh;
+  };
 
-  // --- Shared Materials (tuned to stay readable at night) ---
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xd8b8a6, roughness: 0.65, metalness: 0.05 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0x16171d, roughness: 0.75 });
-  const jacketMat = new THREE.MeshStandardMaterial({ color: 0x2e3546, roughness: 0.52, metalness: 0.25 });
-  const shirtMat = new THREE.MeshStandardMaterial({ color: 0x1b1f29, roughness: 0.7 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: 0x20242e, roughness: 0.75, metalness: 0.1 });
-  const bootMat = new THREE.MeshStandardMaterial({ color: 0x16181f, roughness: 0.5, metalness: 0.3 });
-  const gloveMat = new THREE.MeshStandardMaterial({ color: 0x191c24, roughness: 0.6, metalness: 0.2 });
-  const armorMat = new THREE.MeshStandardMaterial({ color: 0x3b4459, roughness: 0.4, metalness: 0.45 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xd6ac98, roughness: 0.68 });
+  const skinShadeMat = new THREE.MeshStandardMaterial({ color: 0x9a6d63, roughness: 0.72 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x11151e, roughness: 0.78 });
+  const hairHighlightMat = new THREE.MeshStandardMaterial({ color: 0x293345, roughness: 0.62, metalness: 0.12 });
+  const jacketMat = new THREE.MeshStandardMaterial({
+    color: 0x3b4e67,
+    emissive: 0x16233a,
+    emissiveIntensity: 0.48,
+    roughness: 0.72,
+    metalness: 0.12
+  });
+  const jacketPanelMat = new THREE.MeshStandardMaterial({
+    color: 0x5c7088,
+    emissive: 0x15243a,
+    emissiveIntensity: 0.28,
+    roughness: 0.62,
+    metalness: 0.18
+  });
+  const jacketDarkMat = new THREE.MeshStandardMaterial({ color: 0x17202d, roughness: 0.82 });
+  const shirtMat = new THREE.MeshStandardMaterial({ color: 0x171d29, roughness: 0.78 });
+  const pantsMat = new THREE.MeshStandardMaterial({
+    color: 0x303a49,
+    emissive: 0x0c1421,
+    emissiveIntensity: 0.2,
+    roughness: 0.82
+  });
+  const pantsPanelMat = new THREE.MeshStandardMaterial({ color: 0x3b4555, roughness: 0.7 });
+  const bootMat = new THREE.MeshStandardMaterial({ color: 0x171d27, roughness: 0.5, metalness: 0.22 });
+  const gloveMat = new THREE.MeshStandardMaterial({ color: 0x202936, roughness: 0.62, metalness: 0.12 });
+  const armorMat = new THREE.MeshStandardMaterial({ color: 0x52647b, roughness: 0.42, metalness: 0.48 });
+  const metalMat = new THREE.MeshStandardMaterial({ color: 0x8995a4, roughness: 0.34, metalness: 0.72 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0xe9e5db, roughness: 0.3 });
+  const irisMat = new THREE.MeshStandardMaterial({ color: 0x248e9b, roughness: 0.28, metalness: 0.18 });
+  const pupilMat = new THREE.MeshBasicMaterial({ color: 0x10131b });
+  const cyanGlow = new THREE.MeshStandardMaterial({
+    color: 0x123b43,
+    emissive: 0x00aab8,
+    emissiveIntensity: 0.72,
+    roughness: 0.34,
+    metalness: 0.28
+  });
+  const magentaGlow = new THREE.MeshStandardMaterial({
+    color: 0x451b38,
+    emissive: 0xa51c68,
+    emissiveIntensity: 0.48,
+    roughness: 0.4,
+    metalness: 0.2
+  });
 
-  const cyanGlow = new THREE.MeshBasicMaterial({ color: 0x00f5ff });
-  const magentaGlow = new THREE.MeshBasicMaterial({ color: 0xff2ea6 });
-
-  // --- Hips / Pelvis (Animation Root) ---
   const hips = new THREE.Group();
   hips.position.y = 0.94;
   root.add(hips);
 
-  const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.145, 0.18, 12), pantsMat);
-  pelvis.scale.set(1.15, 1, 0.85);
-  hips.add(pelvis);
+  addMesh(hips, cylinderGeo(0.16, 0.145, 0.2, 18), pantsMat, [0, 0, 0], [1.12, 1, 0.88]);
+  addMesh(hips, cylinderGeo(0.17, 0.165, 0.055, 18), armorMat, [0, 0.075, 0], [1.12, 1, 0.88]);
+  addMesh(hips, boxGeo(0.078, 0.048, 0.024), cyanGlow, [0, 0.075, 0.154]);
+  addMesh(hips, boxGeo(0.038, 0.052, 0.026), metalMat, [-0.145, 0.075, 0.07]);
+  addMesh(hips, boxGeo(0.038, 0.052, 0.026), metalMat, [0.145, 0.075, 0.07]);
 
-  // Futuristic Belt + Glowing Buckle
-  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.168, 0.162, 0.055, 14), armorMat);
-  belt.scale.set(1.15, 1, 0.88);
-  belt.position.y = 0.07;
-  hips.add(belt);
-
-  const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.045, 0.03), cyanGlow);
-  buckle.position.set(0, 0.07, 0.148);
-  hips.add(buckle);
-
-  // --- Torso & Techwear Jacket ---
   const torso = new THREE.Group();
-  torso.position.y = 0.09;
+  torso.position.y = 0.08;
   hips.add(torso);
 
-  // Inner shirt core
-  const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.145, 0.26, 12), shirtMat);
-  waist.scale.set(1.1, 1, 0.78);
-  waist.position.y = 0.13;
-  torso.add(waist);
+  addMesh(torso, cylinderGeo(0.158, 0.145, 0.27, 18), shirtMat, [0, 0.15, 0], [1, 1, 0.82]);
+  addMesh(torso, cylinderGeo(0.218, 0.165, 0.42, 20), jacketMat, [0, 0.365, 0], [1, 1, 0.8]);
 
-  // Upper chest / jacket body
-  const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.175, 0.34, 14), jacketMat);
-  chest.scale.set(1.12, 1, 0.76);
-  chest.position.y = 0.36;
-  torso.add(chest);
+  // Layered front panels, pockets, seams, and a restrained illuminated zipper.
+  addMesh(torso, boxGeo(0.115, 0.29, 0.022), jacketPanelMat, [-0.067, 0.36, 0.145], null, [0, 0, -0.035]);
+  addMesh(torso, boxGeo(0.115, 0.29, 0.022), jacketPanelMat, [0.067, 0.36, 0.145], null, [0, 0, 0.035]);
+  addMesh(torso, boxGeo(0.012, 0.29, 0.012), metalMat, [0, 0.35, 0.159]);
+  addMesh(torso, boxGeo(0.025, 0.045, 0.014), cyanGlow, [0.009, 0.46, 0.162]);
+  addMesh(torso, boxGeo(0.083, 0.075, 0.025), jacketDarkMat, [-0.125, 0.31, 0.116]);
+  addMesh(torso, boxGeo(0.083, 0.075, 0.025), jacketDarkMat, [0.125, 0.31, 0.116]);
+  addMesh(torso, boxGeo(0.052, 0.008, 0.01), metalMat, [-0.125, 0.35, 0.133]);
+  addMesh(torso, boxGeo(0.052, 0.008, 0.01), metalMat, [0.125, 0.35, 0.133]);
+  addMesh(torso, boxGeo(0.014, 0.19, 0.012), magentaGlow, [0, 0.34, -0.16]);
 
-  // Jacket lower coat flaps
-  const flapL = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.26, 0.18), jacketMat);
-  flapL.position.set(-0.11, 0.04, -0.02);
-  flapL.rotation.z = -0.06;
-  const flapR = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.26, 0.18), jacketMat);
-  flapR.position.set(0.11, 0.04, -0.02);
-  flapR.rotation.z = 0.06;
-  torso.add(flapL, flapR);
+  addMesh(torso, boxGeo(0.13, 0.24, 0.09), jacketMat, [-0.105, 0.08, -0.015], null, [0, 0, -0.035]);
+  addMesh(torso, boxGeo(0.13, 0.24, 0.09), jacketMat, [0.105, 0.08, -0.015], null, [0, 0, 0.035]);
+  addMesh(torso, cylinderGeo(0.12, 0.14, 0.12, 18, true), jacketDarkMat, [0, 0.57, -0.005]);
+  addMesh(torso, torusGeo(0.12, 0.012), cyanGlow, [0, 0.625, -0.005], null, [Math.PI / 2, 0, 0]);
+  addMesh(torso, boxGeo(0.115, 0.018, 0.018), cyanGlow, [-0.15, 0.49, 0.035], null, [0, 0, -0.08]);
+  addMesh(torso, boxGeo(0.115, 0.018, 0.018), cyanGlow, [0.15, 0.49, 0.035], null, [0, 0, 0.08]);
 
-  // Raised Cyberpunk Collar
-  const collarMat = jacketMat.clone();
-  collarMat.side = THREE.DoubleSide;
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.135, 0.11, 14, 1, true), collarMat);
-  collar.position.set(0, 0.56, -0.01);
-  torso.add(collar);
-
-  const collarTrim = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.01, 6, 18), cyanGlow);
-  collarTrim.rotation.x = Math.PI / 2;
-  collarTrim.position.set(0, 0.61, -0.01);
-  torso.add(collarTrim);
-
-  // Back neon spine strip (visible from third-person camera)
-  const backStrip = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.34, 0.02), magentaGlow);
-  backStrip.position.set(0, 0.34, -0.158);
-  torso.add(backStrip);
-
-  const shoulderTrimL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.022, 0.06), cyanGlow);
-  shoulderTrimL.position.set(-0.16, 0.51, -0.02);
-  const shoulderTrimR = shoulderTrimL.clone();
-  shoulderTrimR.position.x = 0.16;
-  torso.add(shoulderTrimL, shoulderTrimR);
-
-  // --- Neck & Head ---
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.068, 0.12, 10), skinMat);
-  neck.position.y = 0.58;
-  torso.add(neck);
+  // Neck and subtle collarbone detail.
+  addMesh(torso, cylinderGeo(0.058, 0.068, 0.13, 14), skinMat, [0, 0.575, 0]);
+  addMesh(torso, boxGeo(0.18, 0.025, 0.018), shirtMat, [0, 0.525, 0.095]);
 
   const headGroup = new THREE.Group();
-  headGroup.position.y = 0.72;
+  headGroup.position.y = 0.705;
   torso.add(headGroup);
 
-  const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.118, 16, 14), skinMat);
-  cranium.scale.set(0.92, 1.08, 0.98);
-  headGroup.add(cranium);
+  addMesh(headGroup, sphereGeo, skinMat, [0, 0, 0], [0.108, 0.133, 0.105]);
+  addMesh(headGroup, sphereGeo, skinShadeMat, [0, -0.078, 0.036], [0.067, 0.025, 0.063]);
+  addMesh(headGroup, sphereGeo, skinMat, [-0.112, -0.005, 0], [0.026, 0.043, 0.032]);
+  addMesh(headGroup, sphereGeo, skinMat, [0.112, -0.005, 0], [0.026, 0.043, 0.032]);
 
-  // Stylized swept-back hair
-  const hairTop = new THREE.Mesh(
-    new THREE.SphereGeometry(0.124, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
-    hairMat
+  // Hair cap and swept-back locks leave the face visible.
+  const hairCapGeo = getGeometry(
+    'hair-cap',
+    () => new THREE.SphereGeometry(1, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58)
   );
-  hairTop.position.set(0, 0.02, -0.015);
-  hairTop.rotation.x = -0.22;
-  headGroup.add(hairTop);
+  addMesh(headGroup, hairCapGeo, hairMat, [0, 0.025, -0.012], [0.114, 0.128, 0.108], [-0.15, 0, 0]);
+  addMesh(headGroup, sphereGeo, hairMat, [0, -0.005, -0.075], [0.096, 0.095, 0.07]);
+  addMesh(headGroup, capsuleGeo(0.034, 0.075), hairHighlightMat, [0, 0.073, -0.045], [1, 0.75, 1], [Math.PI / 2, 0, 0]);
+  addMesh(headGroup, capsuleGeo(0.026, 0.07), hairMat, [-0.085, 0.012, -0.025], [1, 1, 0.8], [0, 0, -0.12]);
+  addMesh(headGroup, capsuleGeo(0.026, 0.07), hairMat, [0.085, 0.012, -0.025], [1, 1, 0.8], [0, 0, 0.12]);
 
-  const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.13, 0.11), hairMat);
-  hairBack.position.set(0, -0.01, -0.075);
-  headGroup.add(hairBack);
+  // Small eyes, brows, nose, and mouth give the face readable features at close range.
+  for (const side of [-1, 1]) {
+    addMesh(headGroup, sphereGeo, skinShadeMat, [side * 0.043, 0.018, 0.092], [0.026, 0.018, 0.012]);
+    addMesh(headGroup, sphereGeo, eyeMat, [side * 0.043, 0.018, 0.101], [0.018, 0.010, 0.008]);
+    addMesh(headGroup, sphereGeo, irisMat, [side * 0.043, 0.018, 0.108], [0.007, 0.008, 0.004]);
+    addMesh(headGroup, sphereGeo, pupilMat, [side * 0.043, 0.018, 0.111], [0.0035, 0.005, 0.002]);
+    addMesh(headGroup, boxGeo(0.042, 0.008, 0.008), hairMat, [side * 0.043, 0.043, 0.098], null, [0, 0, side * -0.08]);
+  }
+  addMesh(headGroup, sphereGeo, skinMat, [0, -0.018, 0.103], [0.015, 0.03, 0.022]);
+  addMesh(headGroup, boxGeo(0.035, 0.006, 0.006), skinShadeMat, [0, -0.061, 0.097]);
+  addMesh(headGroup, boxGeo(0.022, 0.035, 0.018), armorMat, [-0.132, 0.005, 0], null, [0, 0, 0.12]);
+  addMesh(headGroup, boxGeo(0.026, 0.014, 0.014), cyanGlow, [-0.145, 0.005, 0]);
 
-  // Glowing Cyberpunk Visor
-  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.042, 0.065), cyanGlow);
-  visor.position.set(0, 0.01, 0.092);
-  headGroup.add(visor);
-
-  // --- Helper: Articulated Arm ---
   function buildArm(side) {
     const shoulder = new THREE.Group();
-    shoulder.position.set(side * 0.255, 0.48, 0);
+    shoulder.position.set(side * 0.255, 0.455, 0);
     torso.add(shoulder);
 
-    const shoulderPad = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), jacketMat);
-    shoulder.add(shoulderPad);
-
-    const upperArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.2, 6, 10), jacketMat);
-    upperArm.position.y = -0.15;
-    shoulder.add(upperArm);
+    addMesh(shoulder, sphereGeo, jacketPanelMat, [0, 0, 0], [0.085, 0.075, 0.08]);
+    addMesh(shoulder, capsuleGeo(0.052, 0.2), jacketMat, [0, -0.15, 0]);
+    addMesh(shoulder, boxGeo(0.105, 0.035, 0.09), armorMat, [side * 0.008, -0.005, 0.015], null, [0, 0, side * 0.1]);
+    addMesh(shoulder, boxGeo(0.055, 0.012, 0.012), cyanGlow, [0, -0.003, 0.064]);
 
     const elbow = new THREE.Group();
     elbow.position.y = -0.29;
     shoulder.add(elbow);
 
-    const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.18, 6, 10), jacketMat);
-    forearm.position.y = -0.13;
-    elbow.add(forearm);
+    addMesh(elbow, capsuleGeo(0.045, 0.18), jacketMat, [0, -0.12, 0]);
+    addMesh(elbow, boxGeo(0.09, 0.045, 0.074), armorMat, [0, -0.225, 0]);
+    addMesh(elbow, boxGeo(0.052, 0.025, 0.008), cyanGlow, [0, -0.224, 0.041]);
 
-    // Wrist cyberdeck device on left arm
     if (side === -1) {
-      const deck = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.06, 0.082), armorMat);
-      deck.position.y = -0.21;
-      elbow.add(deck);
-      const deckScreen = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.035, 0.01), cyanGlow);
-      deckScreen.position.set(0, -0.21, 0.044);
-      elbow.add(deckScreen);
+      addMesh(elbow, boxGeo(0.09, 0.07, 0.075), jacketDarkMat, [0, -0.205, -0.018]);
+      addMesh(elbow, boxGeo(0.058, 0.043, 0.012), cyanGlow, [0, -0.205, 0.023]);
     }
 
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.044, 8, 8), gloveMat);
-    hand.scale.set(0.9, 1.1, 0.75);
-    hand.position.y = -0.265;
-    elbow.add(hand);
+    addMesh(elbow, sphereGeo, gloveMat, [0, -0.28, 0], [0.052, 0.061, 0.04]);
+    const fingerGeo = capsuleGeo(0.009, 0.038);
+    for (let i = 0; i < 4; i++) {
+      const fingerX = (i - 1.5) * 0.022;
+      addMesh(elbow, fingerGeo, gloveMat, [fingerX, -0.337, 0.006], [1, 1, 0.9]);
+    }
+    addMesh(elbow, capsuleGeo(0.01, 0.035), gloveMat, [side * 0.055, -0.292, 0.012], null, [0, 0, side * 0.72]);
 
     return { shoulder, elbow };
   }
@@ -164,33 +192,25 @@ export function createPlayerCharacter() {
   // --- Helper: Articulated Leg ---
   function buildLeg(side) {
     const hipJoint = new THREE.Group();
-    hipJoint.position.set(side * 0.105, -0.05, 0);
+    hipJoint.position.set(side * 0.105, -0.055, 0);
     hips.add(hipJoint);
 
-    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.29, 6, 10), pantsMat);
-    thigh.position.y = -0.21;
-    hipJoint.add(thigh);
+    addMesh(hipJoint, capsuleGeo(0.073, 0.29), pantsMat, [0, -0.205, 0]);
+    addMesh(hipJoint, boxGeo(0.055, 0.16, 0.018), pantsPanelMat, [side * -0.045, -0.22, 0.063]);
 
     const kneeJoint = new THREE.Group();
-    kneeJoint.position.y = -0.43;
+    kneeJoint.position.y = -0.41;
     hipJoint.add(kneeJoint);
 
-    const kneePad = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.095, 0.05), armorMat);
-    kneePad.position.set(0, 0.0, 0.062);
-    kneeJoint.add(kneePad);
+    addMesh(kneeJoint, sphereGeo, armorMat, [0, 0, 0.055], [0.067, 0.07, 0.035]);
+    addMesh(kneeJoint, boxGeo(0.035, 0.012, 0.012), cyanGlow, [0, 0, 0.09]);
+    addMesh(kneeJoint, capsuleGeo(0.057, 0.27), pantsMat, [0, -0.18, 0]);
+    addMesh(kneeJoint, boxGeo(0.025, 0.17, 0.014), pantsPanelMat, [side * -0.035, -0.19, 0.047]);
 
-    const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.28, 6, 10), pantsMat);
-    shin.position.y = -0.2;
-    kneeJoint.add(shin);
-
-    // Boot / Sneaker positioned so bottom of sole sits at y = 0
-    const bootUpper = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.095, 0.24), bootMat);
-    bootUpper.position.set(0, -0.405, 0.045);
-    kneeJoint.add(bootUpper);
-
-    const bootSole = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.024, 0.25), cyanGlow);
-    bootSole.position.set(0, -0.452, 0.045);
-    kneeJoint.add(bootSole);
+    addMesh(kneeJoint, capsuleGeo(0.075, 0.105), bootMat, [0, -0.39, 0.065], [1, 1.2, 0.9], [Math.PI / 2, 0, 0]);
+    addMesh(kneeJoint, boxGeo(0.14, 0.026, 0.285), jacketDarkMat, [0, -0.451, 0.075]);
+    addMesh(kneeJoint, boxGeo(0.11, 0.018, 0.19), cyanGlow, [0, -0.431, 0.09]);
+    addMesh(kneeJoint, boxGeo(0.045, 0.012, 0.07), metalMat, [0, -0.365, 0.12]);
 
     return { hipJoint, kneeJoint };
   }
