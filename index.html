@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEON DRIFT // Open World</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div id="overlay-fx"></div>
+
+  <div id="blocker">
+    <div class="menu-card">
+      <h1>NEON DRIFT</h1>
+      <div class="sub">Sector 04 // Multi-District Open World</div>
+      <button id="start-btn">ENTER CITY</button>
+      <div class="controls-hint">
+        <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> MOVE / STEER &nbsp;|&nbsp;
+        <span class="key">SHIFT</span> SPRINT / BOOST &nbsp;|&nbsp;
+        <span class="key">E</span> INTERACT &nbsp;|&nbsp;
+        <span class="key">TAB</span> MISSIONS &nbsp;|&nbsp;
+        <span class="key">U</span> AUDIO &nbsp;|&nbsp;
+        <span class="key">SPACE</span>/<span class="key">C</span> FLIGHT
+      </div>
+
+      <div class="gfx-panel">
+        <div class="gfx-title">GRAPHICS SETTINGS (AUTO-SAVED)</div>
+        <div class="gfx-grid">
+          <label>Brightness <input type="range" id="gfx-brightness" min="0.8" max="2.0" step="0.05" value="1.35" /></label>
+          <label>Fog Density <input type="range" id="gfx-fog" min="0.001" max="0.009" step="0.0005" value="0.0038" /></label>
+          <label>Rain Intensity <input type="range" id="gfx-rain" min="0" max="1" step="0.1" value="0.8" /></label>
+          <label>Quality
+            <select id="gfx-quality">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </label>
+          <label class="gfx-check"><input type="checkbox" id="gfx-fx" checked /> Screen FX / Scanlines</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="hud">
+    <div id="top-left">
+      <div class="loc" id="zone-name">NEON DISTRICT</div>
+      <div id="zone-desc">Central Commercial Strip</div>
+      <div id="coords">X: 00 | Y: 02 | Z: 00</div>
+      <div id="credits">CREDITS: ₵250</div>
+    </div>
+
+    <div id="top-right">
+      <div id="weather-label">RAIN // NEON MIST</div>
+      <div id="clock">23:42</div>
+      <div id="fps">FPS: --</div>
+    </div>
+
+    <div id="vehicle-hud">
+      <div id="veh-name">VECTRA GT</div>
+      <div id="veh-speed">0 KM/H</div>
+      <div id="veh-alt">ALT: 0 M</div>
+    </div>
+
+    <canvas id="minimap" width="160" height="160"></canvas>
+
+    <div id="crosshair"></div>
+    <div id="interact-prompt"></div>
+    <div id="toast"></div>
+  </div>
+
+  <div id="dialogue-box">
+    <div id="dlg-header">
+      <span id="dlg-name">NPC</span>
+      <span id="dlg-role">ROLE</span>
+    </div>
+    <div id="dlg-text"></div>
+    <div id="dlg-options"></div>
+  </div>
+
+  <div id="mission-panel">
+    <div class="panel-header">
+      <span>NET-PAD // SECTOR 04</span>
+      <button id="close-panel-btn">ESC</button>
+    </div>
+    <div id="panel-content"></div>
+  </div>
+
+  <div id="hack-overlay">
+    <div class="hack-box">
+      <div class="hack-header">
+        <span>NEXUS SUBNET BREACH</span>
+        <span id="hack-timer">18.0s</span>
+      </div>
+      <div class="hack-sub">MATCH SEQUENCE IN ORDER: <span id="hack-target"></span></div>
+      <div id="hack-grid"></div>
+      <button id="hack-abort-btn">DISCONNECT</button>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
